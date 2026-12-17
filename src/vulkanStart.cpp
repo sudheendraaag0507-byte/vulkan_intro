@@ -5,6 +5,30 @@ vulkan_initiate::vulkan_initiate() {};
 void::vulkan_initiate::vulkanInit() {
 	createInstance();
 	pickDevice();
+	createLogicalDevice();
+}
+
+void::vulkan_initiate::createLogicalDevice() {
+	//first we have to get the queue index and generate an info for it.
+	std::vector<vk::QueueFamilyProperties> queueProperties = physicalDevice.getQueueFamilyProperties();
+	auto requiredQueueProperty = std::ranges::find_if(queueProperties,[](auto const& qfp){return (qfp.queueFlags & vk::QueueFlagBits::eGraphics) != static_cast<vk::QueueFlags>(0);});
+	auto graphicsIndex = std::ranges::distance(queueProperties.begin(),requiredQueueProperty);
+
+	//its time to register the info, we need give this queue a priority index so accordingly this will be scheduled along with the other queues. The number should be between (0.0f , 1.0f).
+	auto queuePriorityIndex = 1.0f ;
+	vk::DeviceQueueCreateInfo logicalDeviceInfo{ .queueFamilyIndex = graphicsIndex , .queueCount = 1 , .pQueuePriorities = &queuePriorityIndex };
+
+	//now its time to enable additional features by creating a struct chain.
+	vk::StructureChain<vk::PhysicalDeviceFeatures2,vk::PhysicalDeviceVulkan11Features,vk::PhysicalDeviceVulkan13Features,vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT >
+	featuresChain = { {} , {.shaderDrawParameters = true} , {.dynamicRendering = true} , {.extendedDynamicState = true}};
+
+	std::vector<const char*> requiredExtensions = { vk::KHRSwapchainExtensionName};
+
+	vk::DeviceCreateInfo deviceInfo{ .pNext = &featuresChain.get<vk::PhysicalDeviceFeatures2>(), .queueCreateInfoCount = 1 , .pQueueCreateInfos = &logicalDeviceInfo , .enabledExtensionCount = static_cast<uint32_t>(requiredExtensions.size()) , .ppEnabledExtensionNames = requiredExtensions.data()};
+
+	device = vk::raii::Device(physicalDevice,deviceInfo);
+	graphicsQueue = vk::raii::Queue(device,graphicsIndex,0);
+
 }
 
 void vulkan_initiate::pickDevice() {

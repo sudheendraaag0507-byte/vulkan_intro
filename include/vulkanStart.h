@@ -33,6 +33,8 @@ private:
 	vk::raii::Instance instance = nullptr;
 	vk::raii::Context context ;
 	vk::raii::PhysicalDevice physicalDevice = nullptr;
+	vk::raii::Device device = nullptr ;
+	vk::raii::Queue graphicsQueue = nullptr ;
 
 	void vulkanInit();
 	void renderLoop();
@@ -40,5 +42,6 @@ private:
 	void windowInit();
 	void createInstance();
 	void pickDevice();
+	void createLogicalDevice();
 };
 
